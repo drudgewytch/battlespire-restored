@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+/extract/
+/build/
+# signing keys never go in git
+official_private*.pem
+*_private.pem

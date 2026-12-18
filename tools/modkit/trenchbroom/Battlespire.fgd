@@ -1,0 +1,209 @@
+// Battlespire Restored: the modkit's entity definitions for TrenchBroom.
+// Units: 1 map unit = 1 Battlespire world unit (1 cm in the remaster). A corridor is 256 tall; the player is
+// 90 tall and 32 wide. `python -m bsre.modkit setup` copies this file into TrenchBroom's games folder and fills
+// the creature and item choices with names from your own converted data.
+
+@baseclass = Sound [ sound(string) : "Sound id played when it starts (a number from the game's sounds; empty: doors and lifts 42, buttons 60; 0: none)" ]
+@baseclass = Only [
+	only(choices) : "Only in" : "" =
+	[
+		"" : "Single play and network games"
+		"single" : "Single play only"
+		"multi" : "Network games only"
+	]
+]
+@baseclass = Targetname [ targetname(target_source) : "Name (what targets it)" ]
+@baseclass = Shadow [ shadows(choices) : "Casts shadows (modern lighting). No: cheaper; anything that keeps moving makes every shadowed light near it redraw each frame" : 1 = [ 1 : "Yes" 0 : "No" ] ]
+@baseclass = Target [ target(target_destination) : "Target(s), space separated" ]
+@baseclass = Mover [
+	move(string) : "Move by x y z (default: up by its height less the lip)"
+	lip(integer) : "Lip when moving up by its height" : 8
+	duration(integer) : "Run time in milliseconds" : 1000
+	once(choices) : "Runs" : 0 = [ 0 : "Out and back (each trigger)" 1 : "Once only" ]
+]
+
+// ---------- the world ----------
+
+@SolidClass = worldspawn : "The map: its static geometry and settings"
+[
+	title(string) : "Title in the map lists"
+	mode(choices) : "Kind of map (which games list it)" : "N" =
+	[
+		"N" : "Campaign style: single play, co-op, team"
+		"D" : "Deathmatch, plus Team vs Team when it has info_player_red starts"
+		"C" : "Capture the flag"
+	]
+	code(string) : "Short code (up to 4 letters) for the game's advert"
+	play(integer) : "Play number (rules and loot of that level; default 1, deathmatch and flag maps 4)"
+	ambient(integer) : "Ambient light 0-16128" : 16128
+	far(integer) : "Far distance (fog end) in units" : 4096
+	fog_start(integer) : "Fog start in units (default far - 512)"
+	haze(string) : "Haze table (fog colour) id" : "555"
+	fog(choices) : "Fog colour (instead of a haze id)" : "" =
+	[
+		"" : "By haze id"
+		"black" : "Black (HAZE 555)"
+		"grey" : "Grey mist (HAZE 444)"
+		"blue" : "Blue (HAZE 666)"
+	]
+	sky(string) : "Sky: an original sky image by name (SKY1, L2SKY, L5SKY, L6SKY) or none" : "none"
+	sky_height(integer) : "Sky plane height in units over the eye" : 600
+	water(integer) : "Water surface height (map z; empty: no water, or the func_water tops)"
+	node_range(integer) : "path_node auto links reach this far in plain sight (0: only their targets)" : 512
+	creatures(string) : "Spawn table: four creature types (numbers or names) for monster_spawn points without one"
+	chance(integer) : "Chance in percent that a spawn point without a creature gets one" : 100
+	listed(choices) : "In the multiplayer map lists" : 1 =
+	[
+		1 : "Yes"
+		0 : "No: a map for building and testing (Run > Launch still opens it)"
+	]
+]
+
+@SolidClass = func_group : "A group of brushes (part of the world)" []
+@SolidClass base(Only, Shadow) = func_wall : "Static geometry kept as its own object" []
+
+// ---------- machinery (brush entities) ----------
+
+@SolidClass base(Sound, Only, Targetname, Mover, Shadow) color(0 180 255) = func_door : "Door: opens on use and closes on the next. Named (targetname): only its targets open it."
+[
+	needs_item(choices) : "Works only with an item" : 0 = [ 0 : "No" 1 : "Yes" ]
+	auto(choices) : "Opens when bumped (no Use needed)" : 0 = [ 0 : "No" 1 : "Yes" ]
+	close_after(integer) : "Closes by itself this many milliseconds after opening (0: stays open)" : 0
+]
+@SolidClass base(Sound, Only, Targetname, Mover, Shadow) color(0 180 255) = func_plat : "Lift: moves when stood on (or when targeted, if named)" []
+@SolidClass base(Sound, Only, Target, Shadow) color(255 200 0) = func_button : "Button or lever: used (Select), it starts its targets" [ needs_item(choices) : "Works only with an item" : 0 = [ 0 : "No" 1 : "Yes" ] ]
+@SolidClass base(Sound, Only, Targetname, Shadow) color(0 255 180) = func_rotating : "Turns round and round (from the start, or when targeted if named)"
+[
+	axis(choices) : "Axis" : "z" = [ "x" : "X" "y" : "Y" "z" : "Z (up)" ]
+	speed(integer) : "Degrees a second (negative: the other way)" : 90
+]
+@SolidClass base(Only) color(255 80 80) = func_heal : "Healing spot: changes health / spell points when touched, stood on or used"
+[
+	health(integer) : "Health change, % of the maximum" : 25
+	spell_points(integer) : "Spell point change, % of the maximum"
+]
+@SolidClass base(Sound, Only, Target) color(255 120 0) = trigger_touch : "Fires its targets when the player bumps into it (solid, never drawn)" []
+@SolidClass base(Sound, Only, Target) color(255 120 0) = trigger_step : "Fires its targets when stood on (a floor you see)" []
+
+@SolidClass color(40 90 255) = func_water : "Water: its top face is the zone's water surface (swimming, breath, the underwater view). Never drawn or solid; every func_water of a zone shares one top" []
+
+// ---------- interiors ----------
+
+@SolidClass color(150 110 60) = func_interior : "An interior: these brushes are its own geometry, and every entity inside their bounds belongs to it. Only the zone the player is in is drawn; build it away from the level"
+[
+	name(string) : "Name (1-8 letters, digits or _; names its files)"
+	ambient(integer) : "Ambient light inside 0-16128 (in steps of 256)" : 16128
+	fog(choices) : "Fog inside (the far distance is 1500)" : "black" = [ "black" : "Black (HAZE 555)" "grey" : "Grey mist (HAZE 444)" ]
+	water(integer) : "Water surface height inside (map z; or a func_water in it)"
+]
+@SolidClass base(Target) color(150 110 60) = func_interior_door : "A door to another zone: used (Select), it takes the player to the info_interior_destination it targets (into an interior, or back out)" []
+@PointClass base(Targetname) size(-16 -16 -48, 16 16 48) color(150 110 60) = info_interior_destination : "Where a func_interior_door (or a prop_model's door_to) puts the player" []
+
+// ---------- texts (the mod's own writing, never the game's) ----------
+
+@baseclass = Text [
+	text(string) : "Text (a backslash and n start a new line)"
+	text_file(string) : "Or: a .txt file, its path from the map's folder"
+]
+@SolidClass base(Text, Only) color(220 220 160) = func_plaque : "A plaque: used, its text shows on the message line" []
+@SolidClass base(Sound, Only, Target) color(220 220 160) = func_riddle : "A riddle: used, it asks its question; the right answer fires its targets (once)"
+[
+	question(string) : "The question (a backslash and n start a new line)"
+	answers(string) : "The right answers, comma separated (any case)"
+]
+
+// ---------- point entities ----------
+
+@PointClass base(Targetname, Target) size(-8 -8 -8, 8 8 8) color(255 120 0) = trigger_delay : "Waits, then fires its targets (a relay)" [ delay(integer) : "Wait in milliseconds" : 1000 ]
+@PointClass base(Targetname) size(-16 -16 -48, 16 16 48) color(160 0 255) = info_teleport_destination : "Teleport destination: target it from a trigger or button" [ angle(integer) : "Facing (degrees; the arrow)" ]
+
+@PointClass size(-16 -16 -48, 16 16 48) color(255 230 50) = info_player_start : "Single play start" [ angle(integer) : "Facing (degrees; the arrow)" ]
+@PointClass size(-16 -16 -48, 16 16 48) color(80 120 255) = info_player_blue : "Blue team start (also co-op and deathmatch starts); up to 8" [ angle(integer) : "Facing (degrees; the arrow)" ]
+@PointClass size(-16 -16 -48, 16 16 48) color(255 80 80) = info_player_red : "Red team start; up to 8" [ angle(integer) : "Facing (degrees; the arrow)" ]
+@PointClass size(-16 -16 -48, 16 16 48) color(80 255 100) = info_player_respawn : "Respawn point (deathmatch, team on campaign and deathmatch maps)" [ angle(integer) : "Facing (degrees; the arrow)" ]
+
+@PointClass base(Only) size(-24 -24 -48, 24 24 48) color(200 0 0) = monster_spawn : "A creature's spawn point"
+[
+	// @CREATURES@ (setup fills the names)
+	creature(choices) : "Creature (empty: rolled from the map's spawn table)" : "" =
+	[
+		"" : "From the spawn table"
+		"0" : "Creature 0"
+		"1" : "Creature 1"
+		"2" : "Creature 2"
+		"3" : "Creature 3"
+		"4" : "Creature 4"
+		"5" : "Creature 5"
+		"6" : "Creature 6"
+		"7" : "Creature 7"
+		"8" : "Creature 8"
+		"9" : "Creature 9"
+		"10" : "Creature 10"
+		"11" : "Creature 11"
+		"12" : "Creature 12"
+		"13" : "Creature 13"
+		"14" : "Creature 14"
+		"15" : "Creature 15"
+	]
+	// @END@
+	health(integer) : "Health (0: the creature's own)" : 0
+]
+
+@PointClass base(Only) size(-12 -12 -12, 12 12 12) color(255 255 255) = item_world : "An item lying in the world"
+[
+	// @ITEMS@ (setup fills the names)
+	item(string) : "Item: template name or number" : "0"
+	// @END@
+	magic(integer) : "Magic record id (empty: plain; -1 with random magic: any)"
+	angle(integer) : "Facing (degrees; the arrow): a floor arrow points this way"
+	count(integer) : "How many (Arrows only): 2 or more lie as a quiver"
+	rand(choices) : "Re-roll on return (set item)" : 0 = [ 0 : "No: comes back the same" 1 : "Yes: comes back with a new material" ]
+	random(choices) : "Random" : "" = [ "" : "No" "weapon" : "A random weapon" "magic" : "A random magic item" "potion" : "A random potion" "armour" : "A random piece of armour" "arrows" : "Random arrows" "scroll" : "A random spell scroll" "any" : "Any: a weapon, armour, a potion or a magic item" ]
+	potion(integer) : "A potion of this kind instead of the item (40 spell points, 39 water breathing, else spell number + 1)"
+	amulet(string) : "A Sigil Amulet of this letter instead of the item"
+]
+
+@PointClass base(Sound, Only, Target, Shadow) size(-16 -16 0, 16 16 32) color(200 160 80) model({"path": "models/" + model + ".obj"}) = prop_model : "An original model by name (a container when it has contents)"
+[
+	model(string) : "Model name (as the remaster's model browser lists it)"
+	angles(string) : "Turn it as the preview shows: pitch yaw roll in degrees (the editor's rotate tools set it)"
+	angs(string) : "Game angles a0 a1 a2 (2048 a turn); empty: the model's usual pose (the preview's). Prefer the editor's rotate tools" : ""
+	angle(integer) : "Extra turn (degrees)"
+	contents(string) : "Contents: item[:magic]; random:<weapon, magic, potion, armour, arrows, scroll or any>; amulet:<letter>; ..."
+	solid(choices) : "Solid" : 1 = [ 1 : "Yes" 0 : "No" ]
+	spin(string) : "Turn about the vertical, degrees a second (negative: the other way; a sigil's is 88). Drawing only: it collides where it stands (solid 0 for a prop that moves much)"
+	bob(string) : "Rise and sink by this many map units, once per 2 s (a sigil bobs 8)"
+	door_to(string) : "Interior door: the info_interior_destination it leads to"
+	text(string) : "Plaque text (a backslash and n start a new line)"
+	text_file(string) : "Or: plaque text from a .txt by the map"
+	question(string) : "Riddle question (with answers and target)"
+	answers(string) : "Riddle answers, comma separated"
+]
+
+@PointClass base(Only) size(-24 -24 0, 24 24 96) color(80 160 255) = sigil : "A sigil barrier: blocks creatures, knocks the player back; the amulet of its letter lets the player through"
+[
+	letter(string) : "Letter a-z (the converted sigil models)" : "a"
+	angle(integer) : "Turn (degrees)"
+]
+@PointClass base(Text, Only) size(-8 -8 0, 8 8 8) color(220 220 160) = item_book : "A book (or scroll) to pick up and read from the inventory"
+[
+	scroll(choices) : "Looks like" : 0 = [ 0 : "A book" 1 : "A scroll" ]
+	angs(string) : "Game angles a0 a1 a2 (2048 a turn)" : "0 0 0"
+	angle(integer) : "Turn (degrees)"
+]
+@PointClass base(Targetname, Target) size(-8 -8 0, 8 8 16) color(0 255 120) = path_node : "Creature and bot path node (on the floor). Linked to its targets and to nodes in plain sight within node_range" []
+
+@PointClass size(-16 -16 0, 16 16 64) color(255 60 60) = ctf_flag_red : "The red flag (stands in the red base area)" [ angle(integer) : "Turn (degrees)" ]
+@PointClass size(-16 -16 0, 16 16 64) color(60 60 255) = ctf_flag_blue : "The blue flag (stands in the blue base area)" [ angle(integer) : "Turn (degrees)" ]
+@PointClass size(-32 -32 0, 32 32 32) color(255 60 60) = ctf_base_red : "Red base: the red flag is turned in here (put it in the blue team's area)" [ angle(integer) : "Turn (degrees)" ]
+@PointClass size(-32 -32 0, 32 32 32) color(60 60 255) = ctf_base_blue : "Blue base: the blue flag is turned in here (put it in the red team's area)" [ angle(integer) : "Turn (degrees)" ]
+
+@PointClass size(-8 -8 -8, 8 8 8) color(255 255 160) = light : "A light"
+[
+	radius(integer) : "Radius in units" : 256
+	brightness(integer) : "Brightness (the original's levels use about 20-60)" : 40
+	_color(color1) : "Colour (modern lighting only; also 0-255 numbers or #rrggbb). Empty: white, or a flame's colour"
+	flicker(choices) : "Flickers like a flame" : 0 = [ 0 : "No" 1 : "Yes" ]
+	shadows(choices) : "Casts shadows (modern lighting). No: lights the same, no shadow, cheaper" : 1 = [ 1 : "Yes" 0 : "No" ]
+]
+@PointClass base(Only) size(-16 -16 -16, 16 16 16) color(255 160 0) = misc_flat : "A drawn flat (sprite) by name, e.g. a torch flame" [ sprite(string) : "Flat name" ]

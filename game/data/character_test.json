@@ -1,0 +1,16 @@
+{
+ "name": "Test",
+ "sex": "M",
+ "attributes": {"str": 50, "int": 50, "wil": 50, "agi": 55, "end": 50, "per": 50, "spd": 55, "luck": 50},
+ "wounds": 75, "wounds_max": 75, "spell_points": 50, "spell_points_max": 50,
+ "skills": {"Medical": 0, "Jumping": 0, "Lockpicking": 0, "Stealth": 34, "Swimming": 0, "Backstabbing": 30,
+            "Dodging": 0, "Running": 0, "Destruction": 20, "Restoration": 25, "Illusion": 0, "Alteration": 0,
+            "Thaumaturgy": 25, "Mysticism": 25, "Short Blade": 50, "Long Blade": 0, "Hand to Hand": 0, "Axe": 0,
+            "Blunt Weapon": 20, "Missile": 20, "Critical Strike": 0},
+ "inventory": ["helm", "leather cuirass", "amulet", "short sword", "dagger", "arrows"],
+ "equipped_weapon_type": 1,
+ "spells": [{"id": 18, "delivery": 1, "element": 0, "impact": 0, "key": 1},
+            {"id": 21, "delivery": 0, "element": 0, "impact": 0, "key": 2},
+            {"id": 28, "delivery": 2, "element": 1, "impact": 1, "key": 3},
+            {"id": 22, "delivery": 0, "element": 0, "impact": 0, "key": 4}]
+}

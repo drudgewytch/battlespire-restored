@@ -1,0 +1,7 @@
+# The converter's runtime libraries inside the embedded Python of a Windows release (CPython 3.12, win_amd64).
+# pip's hash-checking mode: fetch_tools.py installs them with --require-hashes --only-binary=:all:. The versions
+# match the development environment; the hashes are PyPI's SHA-256 for the cp312 win_amd64 wheels.
+pillow==13.0.0 \
+    --hash=sha256:ff3fe9eb621fbb9db4c4be33ab946f6bac5f98ab50ca8d3260503653656c961b
+numpy==2.5.5 \
+    --hash=sha256:919eb420662b0b4ba34889df503f3d5329775b0c1d5f7e5f5af4fba8315b1e30
