@@ -102,6 +102,14 @@ The build scans its own output against your install and refuses to finish if any
 
 </details>
 
+## Code signing policy
+
+Releases are not code-signed yet.
+
+- **What gets built:** the installer and the game's own programs, by GitHub Actions, from this repository's `main` branch.
+- **Committer, reviewer and approver:** [drudgewytch](https://github.com/drudgewytch). Changes from anyone else are reviewed before they're merged, and every release is approved by hand.
+- **Privacy:** see [PRIVACY.md](PRIVACY.md).
+
 ## License
 
 GNU General Public License, version 3 or later (`LICENSE`). Copyright (C) 2026 drudgewytch. The game data is not part of this project. The engine and bundled parts keep their own licenses (`tools/release/THIRD-PARTY-NOTICES.txt`, and the game's About screen).
