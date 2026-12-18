@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Battlespire Restored"
 config/description="Unofficial fan project restoring An Elder Scrolls Legend: Battlespire. Needs your own copy of the game."
-config/version="0.12.0"
+config/version="0.12.1"
 run/main_scene="res://scenes/main.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Battlespire Restored"

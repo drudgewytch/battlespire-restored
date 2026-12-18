@@ -691,6 +691,11 @@ func _actor(slot: int) -> Node:
 func score(slot: int, event: String, is_friend := true) -> void:
 	if not net.players.has(slot) or not BotRoster.is_bot(net, slot):
 		return
+	# as a person's score, nothing counts in the countdown or once this level's match is over. The old map runs on a
+	# moment after the next game is hosted, and its bots' slots are the new bots' slots
+	var nf: Node = level.get("net_flow") if level != null and is_instance_valid(level) else null
+	if NetFlowScript.in_setup() or not net.level_live or (nf != null and bool(nf.get("advancing"))):
+		return
 	var type := int(net.settings.get("type", NetRules.Type.DEATHMATCH))
 	var letter := str(net.settings.get("letter", "N"))
 	var orig := bool(net.settings.get("original_ctf", false))

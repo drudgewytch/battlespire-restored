@@ -1,0 +1,107 @@
+# Builds the Windows installer from this repository's main branch and attests it: a signed record, made by GitHub, of
+# which source and which workflow run the file came from. Started by hand (Actions > Release build > Run workflow).
+# It makes no release and no tag: the maintainer downloads the installer from the run, checks it and publishes it.
+# No repository secrets are used.
+#
+# The build machine has no copy of Battlespire, so it can't compare the package with the original game's files: the
+# same commit is built locally with --game first, which does.
+name: Release build
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The version to build, as in game/project.godot (e.g. 1.2.3)"
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: release-build
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Keep line endings as they are in the repository
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Check the version asked for against the game's
+        env:
+          ASKED: ${{ inputs.version }}
+        run: |
+          $m = Select-String -Path game/project.godot -Pattern '^config/version="(.+)"$'
+          $version = $m.Matches[0].Groups[1].Value
+          if ($env:ASKED -ne $version) { throw "asked for $env:ASKED, but the source is version $version" }
+      - name: Python packages (pinned by hash)
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: -r tools/requirements.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Build tools (each checked against its pin)
+        run: |
+          foreach ($tool in "godot", "godot-templates", "python", "innosetup") {
+            python tools/package/fetch_tools.py $tool
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+      - name: Import the project
+        run: |
+          & build/package-cache/godot/Godot_v4.7.2-stable_win64_console.exe --headless --path game --import
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Build the installer
+        run: |
+          python tools/package_release.py --platform windows `
+            --godot build/package-cache/godot/Godot_v4.7.2-stable_win64_console.exe `
+            --python-dir build/package-cache/python-3.12.10-embed-amd64 `
+            --no-game-check --no-private-terms --out build/release
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer
+          path: build/release/BattlespireRestored-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Keep the installer's contents too, to compare with a local build before publishing
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: contents
+          path: build/release/BattlespireRestored-*-windows-x86_64/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 3
+
+  attest:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      id-token: write       # the attestation's signature
+      attestations: write   # the attestation
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installer
+          path: dist
+      - name: Attest where the installer was built
+        if: ${{ !github.event.repository.private }}   # GitHub offers this to public repositories
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*.exe
+      - name: Show the checksum
+        run: |
+          cd dist
+          { echo '```'; sha256sum *.exe; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"

@@ -314,7 +314,7 @@ def export_game(godot: Path, preset: str, dest: Path) -> Path:
     dest.mkdir(parents=True)
     exe = dest / f"{PRODUCT}.exe"
     r = subprocess.run([str(godot), "--headless", "--path", win(GAME), "--export-release", preset, win(exe)],
-                       stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", timeout=1800)
+                       stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", errors="replace", timeout=1800)
     if r.returncode != 0 or not exe.is_file():
         print(r.stdout[-4000:], r.stderr[-4000:])
         raise SystemExit(f"export failed (exit {r.returncode}); are the 4.7.2 export templates installed?")
@@ -323,7 +323,7 @@ def export_game(godot: Path, preset: str, dest: Path) -> Path:
 
 def engine_notices(godot: Path) -> str:
     r = subprocess.run([str(godot), "--headless", "--script", win(TOOLS / "package" / "godot_notices.gd")],
-                       stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", timeout=300)
+                       stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", errors="replace", timeout=300)
     text = r.stdout.replace("\r\n", "\n")
     if "BEGIN-NOTICES\n" not in text or "\nEND-NOTICES" not in text:
         raise SystemExit("could not read the engine's licence texts")
@@ -376,9 +376,10 @@ def main(argv=None) -> int:
             raise SystemExit("the source holds private terms: nothing built")
     else:
         print("private terms: NOT CHECKED (--no-private-terms)")
-    out = Path(a.out)
+    # full paths: Godot reads a relative one from the project folder, not from where this was started
+    out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    godot = Path(a.godot)
+    godot = Path(a.godot).resolve()
     version = project_version(GAME / "project.godot")
     print(f"Battlespire Restored {version}, {a.platform}")
     if converter_version() != version:
@@ -389,15 +390,15 @@ def main(argv=None) -> int:
         raise SystemExit("the export holds test scripts: " + ", ".join(left))
     iscc = None
     if not a.no_installer:
-        iscc = Path(a.iscc) if a.iscc else find_iscc()
+        iscc = Path(a.iscc).resolve() if a.iscc else find_iscc()
         if iscc is None:
             raise SystemExit("Inno Setup 6 not found (see README.md Packaging); --no-installer builds the release folder only")
-    templates = Path(a.templates) if a.templates else appdata() / "Godot" / "export_templates" / "4.7.2.stable"
+    templates = Path(a.templates).resolve() if a.templates else appdata() / "Godot" / "export_templates" / "4.7.2.stable"
     tpl = sorted(templates.glob("windows_release_x86_64*.exe"))
     if not tpl:
         raise SystemExit(f"no Windows release templates in {templates}")
-    code = package(out, game_export=export, python_dir=Path(a.python_dir), version=version, platform=a.platform,
-                   game=Path(a.game) if a.game else None, iscc=iscc, engine_notices=engine_notices(godot), upstream=tpl,
+    code = package(out, game_export=export, python_dir=Path(a.python_dir).resolve(), version=version, platform=a.platform,
+                   game=Path(a.game).resolve() if a.game else None, iscc=iscc, engine_notices=engine_notices(godot), upstream=tpl,
                    converter_check=True, private=private)
     return code
 

@@ -7,7 +7,7 @@ Usage:  python -I -m bsre.release [--out FILE] version
         python -I -m bsre.release detect
         python -I -m bsre.release validate <install>
         python -I -m bsre.release convert <install> <data_dir> [--log FILE] [--force] [--full]
-  version   {"version": "0.12.0", "data_version": 1}
+  version   {"version": "0.12.1", "data_version": 1}
   detect    [{"source": "gog"|"steam"|"xbox"|"linux", "path": ..., "valid": true|false}, ...]
   validate  validate()'s dict; exit 0 when "ok" is true, else 1
   convert   (human text goes to --log only when it is given, else to stderr)
@@ -35,7 +35,7 @@ import sys
 import traceback
 from pathlib import Path
 
-VERSION = "0.12.0"     # the game's version string (application/config/version)
+VERSION = "0.12.1"     # the game's version string (application/config/version)
 DATA_VERSION = 1       # the converted output's shape; game/scripts/data.gd DATA_VERSION must match
 
 CD_IMAGE_SUFFIXES = (".gog", ".iso", ".bin", ".img")

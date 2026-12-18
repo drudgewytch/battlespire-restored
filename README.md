@@ -4,7 +4,7 @@
 
 <p align="center"><a href="../../releases/latest"><img src="docs/images/install.svg" alt="Download for Windows" width="315"></a></p>
 
-<p align="center"><strong>Alpha 0.12.0</strong> &nbsp;·&nbsp; Windows x64 &nbsp;·&nbsp; Requires Battlespire from GOG or Steam<br><br><img src="docs/images/godot.png" alt="" width="20" height="20" align="top"> Built with Godot</p>
+<p align="center"><strong>Alpha 0.12.1</strong> &nbsp;·&nbsp; Windows x64 &nbsp;·&nbsp; Requires Battlespire from GOG or Steam<br><br><img src="docs/images/godot.png" alt="" width="20" height="20" align="top"> Built with Godot</p>
 
 <p align="center"><a href="#install">Install</a> &nbsp;·&nbsp; <a href="#multiplayer">Multiplayer</a> &nbsp;·&nbsp; <a href="#make-maps">Make maps</a> &nbsp;·&nbsp; <a href="#report-a-bug">Report a bug</a></p>
 
@@ -31,6 +31,12 @@ Play at up to 4K with an adjustable field of view, finer mouse control, autosave
 4. Play from the Start menu or the desktop shortcut.
 
 The installer isn't code-signed, so Windows may warn about it: choose "More info", then "Run anyway". Check the SHA-256 against the one on the release page if you like.
+
+From 0.12.1 on, GitHub builds the installer from the source in this repository and signs a record of it. To check your download with the [GitHub CLI](https://cli.github.com):
+
+```
+gh attestation verify BattlespireRestored-Setup-<version>.exe --repo drudgewytch/battlespire-restored
+```
 
 > [!IMPORTANT]
 > **This is an alpha.** I've played the campaign through from start to finish. Multiplayer has been playtested online. Every player and every character plays differently, though, so bug reports are very welcome, especially from the later levels.

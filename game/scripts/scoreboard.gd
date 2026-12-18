@@ -141,7 +141,7 @@ func time_line() -> String:
 	var minutes := int(net.settings.get("time", 0))
 	if minutes <= 0:
 		return ""
-	var s := ceili(maxf(minutes * NetRules.minute_ms(nf.original_time()) - float(nf.match_ms), 0.0) / 1000.0)
+	var s := ceili(maxf(minutes * NetRules.minute_ms(nf.original_time()) - float(nf.play_ms()), 0.0) / 1000.0)
 	return TIME_LEFT % [s / 60, s % 60]
 
 

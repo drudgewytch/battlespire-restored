@@ -158,8 +158,13 @@ def authenticode(path: Path) -> tuple[str, str]:
     quoted = "'" + win(path).replace("'", "''") + "'"
     ps = (f"$s = Get-AuthenticodeSignature -LiteralPath {quoted}; "
           "Write-Output $s.Status; Write-Output $s.SignerCertificate.Subject")
+    # started from PowerShell 7 (a GitHub build machine), Windows PowerShell inherits its module path, and the command
+    # fails to load: without PSModulePath it finds its own modules
+    env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
     r = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps],
-                       capture_output=True, text=True, check=True)
+                       capture_output=True, text=True, check=True, env=env)
+    if not r.stdout.strip():
+        raise VerifyError(f"{path.name}: the signature could not be read: {r.stderr.strip()[:300]}")
     lines = [x.strip() for x in r.stdout.splitlines() if x.strip()] + ["", ""]
     return lines[0], lines[1]
 

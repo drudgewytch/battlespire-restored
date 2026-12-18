@@ -383,7 +383,12 @@ func begin_match(drop_in := false) -> void:
 	match_ms = 0.0
 	warned = []
 	over_why = ""
+	# the time limit runs from "Fight!", not from the start of the countdown. The host's clock counts from the level
+	# start; the countdown's length is added back here.
+	countdown_ms = setup_ms() if competitive() and spawn_shield else 0.0
 	_warnings = NetRules.warnings(int(net.settings.get("time", 0)), original_time()) if competitive() else []
+	for w: Array in _warnings:
+		w[0] = float(w[0]) + countdown_ms
 	start_lines = NetRules.start_lines(net.settings, int(level.play_number()) if level != null and level.has_method("play_number") else 0)
 	for t: String in start_lines:
 		_say(t)
@@ -561,6 +566,15 @@ func resume_match(ms: float) -> void:
 		warned.append(_warnings.pop_front()[1])
 
 
+## The match start's countdown, part of match_ms but not of the time limit (begin_match).
+var countdown_ms := 0.0
+
+
+## The time played since "Fight!": what the time limit, its warnings and the scoreboard's time left go by.
+func play_ms() -> float:
+	return maxf(match_ms - countdown_ms, 0.0)
+
+
 var dropped_in := false   # this machine's player joined the running match
 
 
@@ -628,7 +642,7 @@ func _match_tick(delta: float) -> void:
 		warned.append(w[1])
 		_say(w[1])
 	if net.is_host():
-		var why := NetRules.limit_reached(net.players, net.settings, match_ms, original_time(), net.team_carry)
+		var why := NetRules.limit_reached(net.players, net.settings, play_ms(), original_time(), net.team_carry)
 		if why != "":
 			match_over(why)
 
