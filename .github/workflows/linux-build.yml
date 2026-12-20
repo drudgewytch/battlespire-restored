@@ -35,13 +35,9 @@ jobs:
           python3 tools/package/fetch_tools.py godot-linux
           python3 tools/package/fetch_tools.py godot-templates
           python3 tools/package/fetch_tools.py python-linux
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: build/package-cache/innoextract
-          key: innoextract-ubuntu-22.04-${{ runner.arch }}-${{ hashFiles('tools/package/build_innoextract.sh') }}
       - name: innoextract (built from pinned sources)
         run: |
-          test -x build/package-cache/innoextract/innoextract || bash tools/package/build_innoextract.sh build/package-cache/innoextract
+          bash tools/package/build_innoextract.sh build/package-cache/innoextract
           rm -rf build/package-cache/innoextract/work
       - name: Import the project
         run: build/package-cache/godot-linux/Godot_v4.7.2-stable_linux.x86_64 --headless --path game --import

@@ -30,13 +30,9 @@ jobs:
           python3 tools/package/fetch_tools.py godot-mac
           python3 tools/package/fetch_tools.py godot-templates
           python3 tools/package/fetch_tools.py python-mac
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: build/package-cache/innoextract
-          key: innoextract-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/package/build_innoextract.sh') }}
       - name: innoextract (built from pinned sources)
         run: |
-          test -x build/package-cache/innoextract/innoextract || bash tools/package/build_innoextract.sh build/package-cache/innoextract
+          bash tools/package/build_innoextract.sh build/package-cache/innoextract
           rm -rf build/package-cache/innoextract/work
       - name: Import the project
         run: build/package-cache/godot-mac/Godot.app/Contents/MacOS/Godot --headless --path game --import
