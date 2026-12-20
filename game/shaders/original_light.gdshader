@@ -87,7 +87,7 @@ vec3 item_tint(vec3 c) {
 
 void fragment() {
 	float shade = shade_here(floor(UV2.x + 0.5));   // the face's own light, 0-63 (0 for meshes without it)
-	float frame = (frames > 1 && frame_ms > 0.0) ? mod(floor(bs_time_ms / frame_ms), float(frames)) : 0.0;
+	float frame = (frames > 1 && frame_ms > 0.0) ? float(int(bs_time_ms / frame_ms) % frames) : 0.0;   // whole numbers: mod() can give `frames` itself on AMD chips, a frame that is not there
 	vec2 uv = vec2(fract(UV.x), (frame + fract(UV.y)) / float(frames));
 	vec3 col;
 	if (textured && bs_smooth == 1) {

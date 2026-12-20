@@ -99,7 +99,7 @@ void fragment() {
 		p = plane_point(px, VIEWPORT_SIZE, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX, world.y);
 	}
 	ivec2 uv = texel_at(p, original_look ? CAMERA_POSITION_WORLD : vec3(0.0));
-	int f = int(mod(floor(time_ms / frame_ms), frame_count));
+	int f = int(time_ms / frame_ms) % max(int(frame_count), 1);   // whole numbers: mod() can give frame_count itself on AMD chips
 	int t = int(floor(texelFetch(frames, ivec2(uv.x, uv.y + 128 * f), 0).r * 255.0 + 0.5));
 	vec3 behind = floor(clamp(to_srgb(textureLod(screen_tex, px / VIEWPORT_SIZE, 0.0).rgb), 0.0, 1.0) * 31.0 + 0.5);
 	vec3 o = vec3(entry(t, int(behind.r), 0), entry(t, int(behind.g), 1), entry(t, int(behind.b), 2));

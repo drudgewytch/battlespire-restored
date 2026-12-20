@@ -53,7 +53,7 @@ vec3 to_linear(vec3 c) {
 }
 
 void fragment() {
-	float frame = (frames > 1 && frame_ms > 0.0) ? mod(floor(bs_time_ms / frame_ms), float(frames)) : 0.0;
+	float frame = (frames > 1 && frame_ms > 0.0) ? float(int(bs_time_ms / frame_ms) % frames) : 0.0;   // whole numbers: mod() can give `frames` itself on AMD chips, a frame that is not there
 	vec3 col;
 	if (bs_smooth == 1) {
 		float cover;

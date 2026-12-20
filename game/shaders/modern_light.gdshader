@@ -75,7 +75,7 @@ void fragment() {
 	if (-VERTEX.z * 100.0 > bs_far && bs_original_fog == 1) {
 		discard;   // code: with the original fog nothing is drawn beyond the far distance (as original_light)
 	}
-	float frame = (frames > 1 && frame_ms > 0.0) ? mod(floor(bs_time_ms / frame_ms), float(frames)) : 0.0;
+	float frame = (frames > 1 && frame_ms > 0.0) ? float(int(bs_time_ms / frame_ms) % frames) : 0.0;   // whole numbers: mod() can give `frames` itself on AMD chips, a frame that is not there
 	vec2 tile = vec2(fract(UV.x), fract(UV.y));
 	vec2 uv = vec2(tile.x, (frame + tile.y) / float(frames));
 	vec3 col;
