@@ -481,6 +481,21 @@ def export_smk(data: bytes, out: Path) -> dict:
     return meta
 
 
+def _end_with_parent(parent: int) -> None:
+    """A video worker ends when the converter is stopped (macOS, Linux; on Windows bsre.release's job object does it)."""
+    import os
+    import threading
+    import time
+    if os.name == "nt":
+        return
+
+    def watch() -> None:
+        while os.getppid() == parent:
+            time.sleep(1.0)
+        os._exit(1)
+    threading.Thread(target=watch, daemon=True).start()
+
+
 def _export_one(img: str, name: str, out: str) -> str:
     """One video, in a worker process: it opens the CD image itself (nothing big crosses between processes)."""
     from .cdimage import CdImage
@@ -515,7 +530,8 @@ def export_videos(game_dir: Path, out: Path, workers: int | None = None) -> list
             import multiprocessing
             from concurrent.futures import ProcessPoolExecutor
             ctx = multiprocessing.get_context("spawn")   # Windows' only way; the same everywhere
-            with ProcessPoolExecutor(max_workers=workers, mp_context=ctx) as pool:
+            with ProcessPoolExecutor(max_workers=workers, mp_context=ctx, initializer=_end_with_parent,
+                                     initargs=(os.getpid(),)) as pool:
                 for f in [pool.submit(_export_one, str(img), r["name"], str(out)) for r in smks]:
                     f.result()   # a failed video fails the step
         if names:

@@ -1,4 +1,5 @@
-"""Release side of the converter: the player's conversion, run by the Windows installer only (the game never converts).
+"""Release side of the converter: the player's conversion, run by the Windows installer, or by the game's own SETUP
+screen where there is no installer (macOS, Linux).
 
 The game ships an embedded Python that runs this module as a child process. stdout carries only JSON, one object
 per line (ASCII: other letters are escaped); human text goes to stderr and to --log.
@@ -18,6 +19,9 @@ Usage:  python -I -m bsre.release [--out FILE] version
             The output is written to <data_dir>.new and swapped in at the end: a failed or cancelled run leaves
             <data_dir> as it was. --force converts an unknown GAME.EXE (developers); --full writes the developer
             profile (refresh.STEPS) instead of the release one.
+  unpack    python -I -m bsre.release unpack <GOG's setup_....exe> <folder> [--tool innoextract]
+            unpacks GOG's Windows installer into <folder> (macOS, Linux: the game ships innoextract), emptied first;
+            {"result": "ok", "root": <the folder with GAME.EXE>} or an error line as convert's
   --out FILE  the JSON lines go to FILE (appended, one open and close per line, so another program can read it
             while the run goes on) instead of stdout; convert then starts with {"pid": <its process id>}, so a parent
             that started it without a handle (the Windows installer) can stop exactly this process.
@@ -286,6 +290,8 @@ def _default_steam_roots(home: Path) -> list[Path]:
         except OSError:
             pass
         return roots + [Path(r"C:\Program Files (x86)\Steam"), Path(r"C:\Program Files\Steam")]
+    if sys.platform == "darwin":
+        return [home / "Library/Application Support/Steam"]
     return [home / ".local/share/Steam", home / ".steam/steam",
             home / ".var/app/com.valvesoftware.Steam/.local/share/Steam"]
 
@@ -300,8 +306,13 @@ def _default_fixed(home: Path) -> list[Path]:
             pass
         return out
     out = []
-    for pattern in ("Games/Heroic/*Battlespire*", "Games/*attlespire*", "GOG Games/*Battlespire*",
-                    "Games/*attlespire*/drive_c/GOG Games/*Battlespire*"):
+    patterns = ["Games/Heroic/*Battlespire*", "Games/*attlespire*", "GOG Games/*Battlespire*",
+                "Games/*attlespire*/drive_c/GOG Games/*Battlespire*"]
+    if sys.platform == "darwin":   # Windows copies in CrossOver; not Desktop, Documents or Downloads (macOS asks first)
+        bottle = "Library/Application Support/CrossOver/Bottles/*/drive_c/"
+        patterns += [bottle + "GOG Games/*Battlespire*", bottle + "Program Files (x86)/GOG Galaxy/Games/*Battlespire*",
+                     bottle + "Program Files (x86)/Steam/steamapps/common/*Battlespire*"]
+    for pattern in patterns:
         try:
             out += sorted(home.glob(pattern))
         except OSError:
@@ -372,6 +383,61 @@ def detect(home: Path | None = None, steam_roots: list[Path] | None = None,
         seen.add(key)
         out.append({"source": source, "path": str(game), "valid": validate(game, known)["ok"]})
     return out
+
+
+# ---------- unpack ----------
+
+UNPACK_MESSAGES = {
+    "not_installer": "This isn't a GOG installer for Battlespire. It should be the file GOG calls "
+                     "setup_an_elder_scrolls_legend_battlespire....exe.",
+    "unpack_failed": "GOG's installer could not be unpacked. It may not have finished downloading: download it again, "
+                     "then try once more.",
+    "no_tool": "The part that unpacks GOG's installer is missing: download Battlespire Restored again.",
+}
+
+
+def bundled_innoextract() -> Path:
+    """innoextract in the release's converter folder: converter/app/bsre/release.py -> converter/innoextract."""
+    return Path(__file__).resolve().parents[2] / "innoextract"
+
+
+def unpack(setup: Path, dest: Path, tool: Path | None = None, emit=print) -> int:
+    """GOG's Windows installer into `dest` (a folder of ours, emptied first). Nothing in the installer is run."""
+    import subprocess
+
+    def fail(code: str) -> int:
+        shutil.rmtree(dest, ignore_errors=True)
+        emit({"result": "error", "step": 0, "label": "unpack", "code": code, "message": UNPACK_MESSAGES[code]})
+        return 1
+    tool, setup, dest = Path(tool or bundled_innoextract()), Path(setup), Path(dest)
+    if not tool.is_file():
+        return fail("no_tool")
+    if dest.exists() and any(p.name not in ("app", "__unpacked__") for p in dest.iterdir()):
+        raise ValueError(f"{dest} holds other files")
+    shutil.rmtree(dest, ignore_errors=True)
+    dest.mkdir(parents=True)
+    (dest / "__unpacked__").touch()      # marks the folder as ours
+    listing = subprocess.run([str(tool), "--list", "--silent", str(setup)], stdin=subprocess.DEVNULL, capture_output=True)
+    if listing.returncode != 0 or b"GAMEDATA" not in listing.stdout.upper():
+        print(listing.stderr.decode("utf-8", "replace"))
+        return fail("not_installer")
+    child = subprocess.Popen([str(tool), "--extract", "--silent", "--exclude-temp", "--output-dir", str(dest), str(setup)],
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    parent = os.getppid()
+    while True:
+        try:
+            _, err = child.communicate(timeout=1.0)
+            break
+        except subprocess.TimeoutExpired:
+            if os.getppid() != parent:       # the game went away
+                child.kill()
+                return fail("unpack_failed")
+    print(err.decode("utf-8", "replace"))
+    root = find_root(dest)
+    if child.returncode != 0 or root is None:
+        return fail("unpack_failed")
+    emit({"result": "ok", "root": str(root)})
+    return 0
 
 
 # ---------- convert ----------
@@ -625,6 +691,10 @@ def main(argv=None) -> int:
     co.add_argument("--force", action="store_true", help="convert an unknown GAME.EXE (developers)")
     co.add_argument("--full", action="store_true", help="the developer profile (refresh.STEPS)")
     co.add_argument("--steps-for-test", action="store_true", help=argparse.SUPPRESS)
+    un = sub.add_parser("unpack")
+    un.add_argument("setup")
+    un.add_argument("dest")
+    un.add_argument("--tool", default="")
     ic = sub.add_parser("icon", help="give the installed exes the converted gold icon (data_dir/branding/icon.ico)")
     ic.add_argument("data_dir")
     ic.add_argument("exe", nargs="+")
@@ -647,6 +717,9 @@ def main(argv=None) -> int:
         r = validate(Path(a.install))
         print_json(r)
         return 0 if r["ok"] else 1
+    if a.cmd == "unpack":
+        with contextlib.redirect_stdout(sys.stderr):
+            return unpack(Path(a.setup), Path(a.dest), Path(a.tool) if a.tool else None, emit=print_json)
     if a.cmd == "icon":
         from .branding import location_install, make_icon, set_exe_icon
         ico = Path(a.data_dir) / "branding" / "icon.ico"

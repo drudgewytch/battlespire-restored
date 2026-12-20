@@ -5,7 +5,7 @@ extends "res://scripts/port_panel.gd"
 ##                  (Engine.get_license_text / get_copyright_info / get_license_info) and the converter's notices
 ##                  (<exe dir>/THIRD-PARTY-NOTICES.txt in a package); its DONE comes back to INFO
 ##   DONE (Esc)     the hub
-## The game never converts the data itself (the installer does), so INFO only shows where it is.
+## The game never converts the data itself (the installer does, or SETUP on macOS), so INFO only shows where it is.
 
 signal closed
 
@@ -141,7 +141,7 @@ static func licence_text() -> String:
 	for k: String in info:
 		parts.append("LICENCE: " + k)
 		parts.append(reflow(str(info[k])))
-	var notices := OS.get_executable_path().get_base_dir().path_join(NOTICES)
+	var notices := preload("res://scripts/mac_app.gd").resources_dir().path_join(NOTICES)
 	if FileAccess.file_exists(notices):
 		parts.append("THE CONVERTER (" + NOTICES + ")")
 		parts.append(reflow(FileAccess.get_file_as_string(notices)))

@@ -120,11 +120,12 @@ def _copy_converter(app: Path) -> None:
         shutil.copyfile(TOOLS / rel, app / rel)
 
 
-def _licence_files(python_dir: Path) -> list[tuple[str, Path]]:
+def _licence_files(python_dir: Path, site: Path | None = None, python_licence: Path | None = None) -> list[tuple[str, Path]]:
     out = []
-    if (python_dir / "LICENSE.txt").is_file():
-        out.append(("CPython (embedded)", python_dir / "LICENSE.txt"))
-    site = python_dir / "Lib" / "site-packages"
+    python_licence = python_licence or python_dir / "LICENSE.txt"
+    if python_licence.is_file():
+        out.append(("CPython (embedded)", python_licence))
+    site = site or python_dir / "Lib" / "site-packages"
     for info in sorted(site.glob("*.dist-info")) if site.is_dir() else []:
         name = info.name[: -len(".dist-info")]
         for f in sorted(info.rglob("*")):
@@ -133,9 +134,11 @@ def _licence_files(python_dir: Path) -> list[tuple[str, Path]]:
     return out
 
 
-def notices_text(python_dir: Path, engine_notices: str) -> str:
-    parts = [(TOOLS / "release" / "THIRD-PARTY-NOTICES.txt").read_text(encoding="utf-8")]
-    for title, f in _licence_files(python_dir):
+def notices_text(python_dir: Path, engine_notices: str, *, site: Path | None = None, python_licence: Path | None = None,
+                 base: str = "THIRD-PARTY-NOTICES.txt") -> str:
+    """`site`, `python_licence`: where they are when not as in the Windows embedded Python (package_mac.py)."""
+    parts = [(TOOLS / "release" / base).read_text(encoding="utf-8")]
+    for title, f in _licence_files(python_dir, site, python_licence):
         parts.append(f"\n\n{'=' * 78}\n{title}\n{'=' * 78}\n\n" + f.read_text(encoding="utf-8", errors="replace"))
     if engine_notices:
         parts.append(f"\n\n{'=' * 78}\nGodot Engine and its third-party components\n{'=' * 78}\n\n" + engine_notices)

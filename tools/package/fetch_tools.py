@@ -4,6 +4,10 @@
   python tools/package/fetch_tools.py godot-templates   # Godot's export templates -> %APPDATA%\\Godot\\export_templates
   python tools/package/fetch_tools.py python            # embedded CPython + Pillow + numpy -> build/package-cache
   python tools/package/fetch_tools.py innosetup         # Inno Setup 6, installed per user, silently
+For the macOS app (on a Mac):
+  python3 tools/package/fetch_tools.py godot-mac        # the Godot editor -> build/package-cache/godot-mac
+  python3 tools/package/fetch_tools.py godot-templates  # the same templates -> ~/Library/Application Support/Godot
+  python3 tools/package/fetch_tools.py python-mac       # standalone CPython + Pillow + numpy -> build/package-cache
 
 Versions, URLs and checksums are pinned in tools/package/pins.json; wheels in requirements-embed.txt (pip's
 hash-checking mode). Downloads are cached under build/package-cache/ (git-ignored) and checked on every use:
@@ -115,7 +119,9 @@ def godot_templates(appdata: Path | None = None) -> Path:
     sums = fetch(p["sums_url"], CACHE / "godot" / "SHA512-SUMS.txt").read_text(encoding="utf-8")
     check_digest(tpz, "sha512", p["sha512"])
     check_digest(tpz, "sha512", sums_entry(sums, tpz.name))
-    dest = Path(appdata or windows_env("APPDATA")) / "Godot" / "export_templates" / p["version"]
+    if appdata is None:
+        appdata = Path.home() / "Library/Application Support" if sys.platform == "darwin" else windows_env("APPDATA")
+    dest = Path(appdata) / "Godot" / "export_templates" / p["version"]
     with zipfile.ZipFile(tpz) as z:
         members = safe_members(z, "templates/")
         if z.read("templates/version.txt").decode().strip() != p["version"]:
@@ -154,6 +160,54 @@ def python_embed(out: Path | None = None) -> Path:
     return out
 
 
+def godot_mac() -> Path:
+    p = PINS["godot_mac"]
+    zp = fetch(p["url"], CACHE / "godot-mac" / p["url"].rsplit("/", 1)[1])
+    check_digest(zp, "sha512", p["sha512"])
+    subprocess.run(["ditto", "-x", "-k", str(zp), str(zp.parent)], check=True)   # keeps the app's links and modes
+    exe = zp.parent / p["exe"]
+    if not exe.is_file():
+        raise SystemExit(f"{zp.name} holds no {p['exe']}")
+    print(f"Godot ready: {exe}")
+    return exe
+
+
+# not used by the converter: the installer tools, the window toolkit, the test suites
+MAC_PYTHON_DROP = ["include", "share", "lib/pkgconfig", "lib/itcl*", "lib/tcl*", "lib/tk*", "lib/thread*", "lib/libtcl*", "lib/libtk*",
+                   "lib/python3.12/ensurepip", "lib/python3.12/idlelib", "lib/python3.12/tkinter", "lib/python3.12/turtledemo",
+                   "lib/python3.12/lib2to3", "lib/python3.12/test", "lib/python3.12/config-*", "lib/python3.12/site-packages/pip*",
+                   "lib/python3.12/lib-dynload/_tkinter*", "bin/pip*", "bin/idle*", "bin/2to3*", "bin/pydoc*", "bin/python3*-config"]
+
+
+def python_mac(out: Path | None = None) -> Path:
+    import tarfile
+    p = PINS["python_mac"]
+    tgz = fetch(p["url"], CACHE / "python-mac" / p["file"])
+    check_digest(tgz, "sha256", p["sha256"])
+    out = out or CACHE / f"python-{p['version']}-mac-arm64"
+    if out.exists():
+        shutil.rmtree(out)
+    tmp = out.with_name(out.name + ".unpack")
+    shutil.rmtree(tmp, ignore_errors=True)
+    with tarfile.open(tgz) as t:
+        t.extractall(tmp, filter="data")
+    (tmp / "python").rename(out)
+    tmp.rmdir()
+    site = out / "lib" / "python3.12" / "site-packages"
+    for pattern in MAC_PYTHON_DROP:
+        for f in out.glob(pattern):
+            shutil.rmtree(f) if f.is_dir() and not f.is_symlink() else f.unlink()
+    # macosx_11_0: numpy's macosx_14_0 wheel would need a newer macOS than the game does
+    subprocess.run([sys.executable, "-I", "-m", "pip", "install", "--target", str(site), "--platform", "macosx_11_0_arm64",
+                    "--python-version", "3.12", "--implementation", "cp", "--abi", "cp312", "--only-binary=:all:",
+                    "--require-hashes", "--no-deps", "--no-compile", "--disable-pip-version-check", "-r",
+                    str(REPO / p["requirements"])], check=True)
+    shutil.rmtree(site / "bin", ignore_errors=True)
+    write_verified_manifest(out)
+    print(f"macOS Python ready: {out}")
+    return out
+
+
 def authenticode(path: Path) -> tuple[str, str]:
     quoted = "'" + win(path).replace("'", "''") + "'"
     ps = (f"$s = Get-AuthenticodeSignature -LiteralPath {quoted}; "
@@ -189,7 +243,7 @@ def innosetup() -> Path:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("tool", choices=["godot", "godot-templates", "python", "innosetup"])
+    ap.add_argument("tool", choices=["godot", "godot-templates", "python", "innosetup", "godot-mac", "python-mac"])
     ap.add_argument("--out", help="python: the folder to make (default build/package-cache/python-<version>-embed-amd64)")
     a = ap.parse_args(argv)
     try:
@@ -199,6 +253,10 @@ def main(argv=None) -> int:
             godot_templates()
         elif a.tool == "python":
             python_embed(Path(a.out) if a.out else None)
+        elif a.tool == "godot-mac":
+            godot_mac()
+        elif a.tool == "python-mac":
+            python_mac(Path(a.out) if a.out else None)
         else:
             innosetup()
     except VerifyError as e:

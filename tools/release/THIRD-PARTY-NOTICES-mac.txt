@@ -1,0 +1,27 @@
+Battlespire Restored: third-party notices
+=========================================
+
+Battlespire Restored includes the following third-party software. Their license texts follow this list.
+
+Component                     License                    Where
+----------------------------  -------------------------  --------------------------------------------------
+Godot Engine 4.7.2            MIT                        the app itself (the engine)
+Godot's third-party code      FreeType (FTL), MIT,       inside the engine, each listed below with its license
+                              Apache-2.0, OFL, zlib,
+                              BSD and others
+CPython 3.12                  PSF License                Contents/Resources/converter/python
+                              (the python-build-standalone build; it includes OpenSSL (Apache-2.0), SQLite (public
+                              domain), bzip2, libffi, ncurses, libedit, xz and zlib: permissive licenses)
+Pillow                        MIT-CMU (HPND)             .../python/lib/python3.12/site-packages/PIL
+                              (its wheel bundles libjpeg-turbo, libpng, zlib, libtiff, libwebp, freetype,
+                              lcms2, openjpeg, harfbuzz: permissive licenses, included below)
+numpy                         BSD-3-Clause               .../python/lib/python3.12/site-packages/numpy
+                              (its wheel bundles OpenBLAS (BSD-3-Clause) and the GCC runtime (GPLv3 with
+                              the GCC Runtime Library Exception))
+innoextract                   zlib                       .../converter/innoextract
+                              (with Boost (BSL-1.0) and liblzma (0BSD) linked in; it unpacks GOG's installer)
+
+Portions of this software are copyright (c) The FreeType Project (www.freetype.org). All rights reserved.
+
+An Elder Scrolls Legend: Battlespire is not included. The game converts the player's own copy on the player's
+machine.

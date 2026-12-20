@@ -1,7 +1,7 @@
 extends RefCounted
 ## Where the Python is:
-##   - a release: <exe dir>/converter/python/python.exe (Windows) or .../bin/python3 (Linux), its ._pth naming ../app
-##     (the bsre package)
+##   - a release: <exe dir>/converter/python/python.exe (Windows), its ._pth naming ../app (the bsre package), or
+##     .../bin/python3 (Linux; in a macOS app under Contents/Resources)
 ##   - developers and tests: BSRE_PYTHON (an executable), BSRE_PYTHON_ARGS (arguments before Python's own, a JSON
 ##     array or words split at spaces) and
 ##     BSRE_TOOLS (the folder holding bsre; default the source tree's ../tools). The static `override` does the same
@@ -16,6 +16,7 @@ signal finished(result: Dictionary)
 ## {"python": path, "args": [...], "tools": dir}: set by tests and developer runs; {} = environment, then the bundle.
 static var override: Dictionary = {}
 
+const MacApp := preload("res://scripts/mac_app.gd")
 const BOOT := "import sys,runpy;t=sys.argv.pop(1);m=sys.argv.pop(1);sys.path.insert(0,t);sys.argv[0]=m;runpy.run_module(m,run_name='__main__',alter_sys=True)"
 
 var pid := -1
@@ -33,7 +34,7 @@ var _buf := ""
 ## pythonw.exe (subsystem 2) opens none, and its stdout / stderr pipes work the same (checked with `version` from a
 ## headless run). `console` asks for python.exe (TrenchBroom's compile profile shows its output).
 static func bundled_python(console := false) -> String:
-	var base := OS.get_executable_path().get_base_dir().path_join("converter").path_join("python")
+	var base := MacApp.resources_dir().path_join("converter").path_join("python")
 	if OS.get_name() != "Windows":
 		var lp := base.path_join("bin").path_join("python3")
 		return lp if FileAccess.file_exists(lp) else ""
@@ -74,7 +75,8 @@ static func command_for(module: String) -> Array:
 	if OS.get_name() == "Windows":
 		return [py, "-I", "-m", module]   # the embedded Python's ._pth puts ../app on the path
 	# python-build-standalone reads no ._pth: the app folder goes in through the bootstrap
-	return [py, "-I", "-c", BOOT, OS.get_executable_path().get_base_dir().path_join("converter").path_join("app"), module]
+	# -B: no .pyc files written into the game's folder (in a macOS app they would break its signature)
+	return [py, "-I", "-B", "-c", BOOT, MacApp.resources_dir().path_join("converter").path_join("app"), module]
 
 
 ## The converter's command ([] when missing): the plan's interface.
@@ -119,7 +121,7 @@ func start_command(cmd: Array) -> bool:
 
 
 static func no_converter_message() -> String:
-	var where := OS.get_executable_path().get_base_dir().path_join("converter")
+	var where := MacApp.resources_dir().path_join("converter")
 	return ("The converter is missing or blocked: %s. Unpack the whole download again, or allow that folder in your "
 		+ "antivirus. Developers: python -m bsre.refresh, then start the game with --data=.") % where
 

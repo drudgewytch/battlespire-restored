@@ -562,6 +562,7 @@ func apply_game_icon() -> bool:
 	if img == null or img.is_empty():
 		return false
 	DisplayServer.set_icon(img)
+	preload("res://scripts/mac_app.gd").apply_icon(path)   # macOS: the app's own icon, for starting the game
 	return true
 
 
@@ -685,15 +686,35 @@ func launch(args: Array) -> void:
 	show_front_end()
 
 
-## SETUP's notice (setup_screen.gd) as the screen, at launch without usable data: run the installer again (the game
-## never converts the data itself). Its one way out is QUIT. `status` overrides the data's (shots).
-func show_setup(status := "") -> Node:
+## SETUP as the screen, at launch without usable data. Windows: setup_screen.gd, a notice to run the installer again
+## (there the game never converts the data itself). Where there is no installer and the converter is bundled (macOS,
+## Linux): guided_setup.gd, which sets the player's copy up. `status` overrides the data's (shots), `guided` the choice.
+func show_setup(status := "", guided := guided_setup_here()) -> Node:
 	dev_mode = false
-	var s: CanvasLayer = preload("res://scripts/setup_screen.gd").new()
+	var s: CanvasLayer = (preload("res://scripts/guided_setup.gd") if guided else preload("res://scripts/setup_screen.gd")).new()
 	s.quit_requested.connect(quit_game)
+	if guided:
+		s.restart_requested.connect(restart_game)
 	_swap(s)
 	s.open_setup(status)
 	return s
+
+
+static func guided_setup_here() -> bool:
+	return OS.get_name() != "Windows" and preload("res://scripts/converter_runner.gd").bundled_python() != ""
+
+
+var restart_stub := false        # tests: record a restart instead of restarting
+var restart_requested := false
+
+
+## A fresh start after SETUP: every screen's art and tables are read again from the new data.
+func restart_game() -> void:
+	restart_requested = true
+	if restart_stub:
+		return
+	OS.set_restart_on_exit(true, OS.get_cmdline_args())
+	quit_game("restart after setup")
 
 
 ## The start-up sequence: the intro (STORY.SMK, captions on by default, a click skips it), then the front end

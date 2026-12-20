@@ -18,6 +18,19 @@
     "pgp": "python-3.12.10-embed-amd64.zip.asc: good signature, Steve Dower (Python Release Signing), primary key 7ED1 0B65 31D7 C8E1 BC29 6021 FC62 4643 4870 34E5 (python.org lists FC62 4643 4870 34E5 for the Windows binaries)",
     "requirements": "tools/package/requirements-embed.txt"
   },
+  "godot_mac": {
+    "version": "4.7.2.stable",
+    "url": "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_macos.universal.zip",
+    "exe": "Godot.app/Contents/MacOS/Godot",
+    "sha512": "38aa16e5bba2083941fc5b3e54be0089bd4cc35e32415f5b9fd9a8a6a7b9818255d44532ea8ef94b5aef56c4b407c2d634fa4f657e4ebe681ebbf59b7bac69ca"
+  },
+  "python_mac": {
+    "version": "3.12.16",
+    "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16%2B20261215-aarch64-apple-darwin-install_only_stripped.tar.gz",
+    "file": "cpython-3.12.16-20261215-aarch64-apple-darwin-install_only_stripped.tar.gz",
+    "sha256": "608715a9847420a9928bdf8d2fb8138b85fdd688880a5f957c25513160597255",
+    "requirements": "tools/package/requirements-mac.txt"
+  },
   "innosetup": {
     "version": "6.7.4",
     "download_page": "https://jrsoftware.org/isdl.php",
