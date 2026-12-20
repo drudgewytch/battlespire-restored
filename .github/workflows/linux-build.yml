@@ -1,0 +1,94 @@
+# Builds the Linux download from this repository's main branch, tries it on the build machine, and attests it: a signed
+# record, made by GitHub, of which source and which workflow run the file came from. Started by hand (Actions >
+# Linux build > Run workflow). It makes no release and no tag. No repository secrets are used.
+name: Linux build
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: linux-build
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04      # an older system on purpose: what is built here also runs on newer ones
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: System packages
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy zlib1g-dev libbz2-dev xvfb mesa-vulkan-drivers imagemagick desktop-file-utils libglib2.0-bin \
+            libxcursor1 libxinerama1 libxrandr2 libxi6 libxkbcommon0 libfontconfig1 >/dev/null
+      - name: Build tools (each checked against its pin)
+        run: |
+          python3 tools/package/fetch_tools.py godot-linux
+          python3 tools/package/fetch_tools.py godot-templates
+          python3 tools/package/fetch_tools.py python-linux
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/package-cache/innoextract
+          key: innoextract-ubuntu-22.04-${{ runner.arch }}-${{ hashFiles('tools/package/build_innoextract.sh') }}
+      - name: innoextract (built from pinned sources)
+        run: |
+          test -x build/package-cache/innoextract/innoextract || bash tools/package/build_innoextract.sh build/package-cache/innoextract
+          rm -rf build/package-cache/innoextract/work
+      - name: Import the project
+        run: build/package-cache/godot-linux/Godot_v4.7.2-stable_linux.x86_64 --headless --path game --import
+      - name: Every shader compiles and draws
+        run: |
+          timeout 170 xvfb-run -a build/package-cache/godot-linux/Godot_v4.7.2-stable_linux.x86_64 --path game \
+            --script "$PWD/tools/package/shader_check.gd" > shaders.log 2>&1 || { tail -40 shaders.log; exit 1; }
+          grep "shaders drawn" shaders.log
+          ! grep -A8 -E "SHADER ERROR|SCRIPT ERROR|Parse Error" shaders.log
+      - name: Build the download
+        run: |
+          python3 tools/package_linux.py --godot build/package-cache/godot-linux/Godot_v4.7.2-stable_linux.x86_64 \
+            --python-dir build/package-cache/python-3.12.16-linux-x86_64 \
+            --innoextract build/package-cache/innoextract --out build/release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux
+          path: build/release/*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+      - name: Try it as a player would
+        run: bash tools/package/linux_check.sh build/release/*.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: linux-check
+          path: build/linux-check
+          retention-days: 7
+
+  attest:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      id-token: write       # the attestation's signature
+      attestations: write   # the attestation
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: linux
+          path: dist
+      - name: Attest where the download was built
+        if: ${{ !github.event.repository.private }}   # GitHub offers this to public repositories
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*.tar.gz
+      - name: Show the checksum
+        run: |
+          cd dist
+          { echo '```'; sha256sum *.tar.gz; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"

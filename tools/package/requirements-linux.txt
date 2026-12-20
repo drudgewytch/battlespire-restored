@@ -1,0 +1,7 @@
+# The converter's runtime libraries inside the Linux download's Python (CPython 3.12, x86-64, glibc 2.28 or later).
+# fetch_tools.py installs them with --require-hashes --only-binary=:all:. The hashes are PyPI's SHA-256 for the
+# cp312 manylinux_2_28_x86_64 wheels.
+pillow==13.0.0 \
+    --hash=sha256:42d63be3af4f9b951b199b0a9d23365d37ab14687e6d77b74940432c8515c4ca
+numpy==2.5.5 \
+    --hash=sha256:704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507

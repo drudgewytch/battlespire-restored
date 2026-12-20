@@ -1,5 +1,5 @@
 extends "res://scripts/port_panel.gd"
-## SETUP where there is no installer (macOS; Linux can use it too): the player points the game at their own
+## SETUP where there is no installer (macOS, Linux): the player points the game at their own
 ## Battlespire and it does the rest. Port screen, not original. On Windows the installer does this job and
 ## setup_screen.gd is only a notice; app.gd show_setup() picks between them.
 ##
@@ -48,6 +48,10 @@ const WELCOME := {
 const CHOOSE := ("Drag one of these onto this window, or press CHOOSE:\n"
 	+ "- GOG: the Windows installer you download from your GOG library (setup_...battlespire....exe).\n"
 	+ "- GOG or Steam: an installed Battlespire folder, with GAME.EXE and GAMEDATA inside.")
+## Linux file windows often pick only files, so there the folder is named by a file in it (_chosen).
+const CHOOSE_LINUX := ("Drag one of these onto this window, or press CHOOSE:\n"
+	+ "- GOG: the Windows installer you download from your GOG library (setup_...battlespire....exe).\n"
+	+ "- GOG or Steam: GAME.EXE, in the folder where Battlespire is installed.")
 
 ## What the bar says it is doing, by the converter's step.
 const DOING := {"extract": "Reading your game files", "levels": "Building the levels", "sprites": "Preparing the pictures",
@@ -350,7 +354,7 @@ func body_lines() -> Array:
 			elif install != "":
 				out.append(["Found it: %s" % install, GOOD])
 			else:
-				out.append([CHOOSE, TEXT])
+				out.append([CHOOSE_LINUX if OS.get_name() == "Linux" else CHOOSE, TEXT])
 			return out
 		"working":
 			if job == "unpack":
@@ -367,7 +371,7 @@ func body_lines() -> Array:
 		"error":
 			var out := [[str(fail.get("message", "Something went wrong.")), BAD]]
 			if str(fail.get("code", "")) in ["not_found", "missing_files", "not_installer"]:
-				out.append([CHOOSE, TEXT])
+				out.append([CHOOSE_LINUX if OS.get_name() == "Linux" else CHOOSE, TEXT])
 			elif str(fail.get("code", "")) in ["step_failed", "internal", "swap_failed"]:
 				out.append(["If it keeps happening, please report it with this file: %s" % log_path, DIM_TEXT])
 			return out

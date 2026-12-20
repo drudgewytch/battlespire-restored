@@ -563,6 +563,7 @@ func apply_game_icon() -> bool:
 		return false
 	DisplayServer.set_icon(img)
 	preload("res://scripts/mac_app.gd").apply_icon(path)   # macOS: the app's own icon, for starting the game
+	preload("res://scripts/linux_app.gd").add_entry(path)   # Linux: the applications menu
 	return true
 
 

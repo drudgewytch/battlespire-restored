@@ -31,11 +31,28 @@
     "sha256": "608715a9847420a9928bdf8d2fb8138b85fdd688880a5f957c25513160597255",
     "requirements": "tools/package/requirements-mac.txt"
   },
+  "godot_linux": {
+    "version": "4.7.2.stable",
+    "url": "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip",
+    "exe": "Godot_v4.7.2-stable_linux.x86_64",
+    "sha512": "9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65"
+  },
+  "python_linux": {
+    "version": "3.12.16",
+    "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16%2B20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
+    "file": "cpython-3.12.16-20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
+    "sha256": "482ab7e324d42b0701f9ae88a8a86e9591b84a9a89d69e91d760796474609aad",
+    "requirements": "tools/package/requirements-linux.txt"
+  },
   "innosetup": {
     "version": "6.7.4",
     "download_page": "https://jrsoftware.org/isdl.php",
     "url": "https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe",
     "sha256": "a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c",
-    "signers": ["Pyrsys B.V.", "Jordan Russell", "JR Software"]
+    "signers": [
+      "Pyrsys B.V.",
+      "Jordan Russell",
+      "JR Software"
+    ]
   }
 }

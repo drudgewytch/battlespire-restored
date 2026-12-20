@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 # Builds innoextract (https://constexpr.org/innoextract/, zlib licence), which unpacks GOG's Windows installers, for the
-# macOS app: build_innoextract.sh <output folder>. The sources are pinned by SHA-256. Boost and liblzma are linked in;
-# zlib and bzip2 come with macOS. Needs cmake and a C++ compiler. Also builds on Linux, for testing.
+# macOS and Linux downloads: build_innoextract.sh <output folder>. The sources are pinned by SHA-256. Boost and liblzma are linked in;
+# zlib and bzip2 come with macOS; on Linux
+# they and the C++ runtime are linked in too. Needs cmake and a C++ compiler (Linux: zlib1g-dev, libbz2-dev).
 set -euo pipefail
 out=$(mkdir -p "$1" && cd "$1" && pwd); work="$out/work"; mkdir -p "$work"
 jobs=$(getconf _NPROCESSORS_ONLN)
 export MACOSX_DEPLOYMENT_TARGET=13.0
+more=()
+[ "$(uname)" = Linux ] && more=(-DZLIB_USE_STATIC_LIBS=ON -DBZip2_USE_STATIC_LIBS=ON "-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc"
+  -DZLIB_LIBRARY=/usr/lib/x86_64-linux-gnu/libz.a -DBZIP2_LIBRARY_RELEASE=/usr/lib/x86_64-linux-gnu/libbz2.a)
 get() {   # url sha256 file
   [ -f "$work/$3" ] || curl -sSfL -o "$work/$3" "$1"
   echo "$2  $work/$3" | shasum -a 256 -c - >/dev/null || { echo "$3 does not match its pin"; rm -f "$work/$3"; exit 1; }
@@ -24,9 +28,11 @@ xz=$!
      -sNO_LZMA=1 -sNO_ZSTD=1 install ) > boost.log 2>&1 || { tail -30 boost.log; exit 1; }
 wait $xz || { tail -30 xz.log; exit 1; }
 cmake -S "innoextract-$COMMIT" -B inno -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$work/deps" -DBOOST_ROOT="$work/deps" \
-  -DBoost_USE_STATIC_LIBS=ON -DLZMA_USE_STATIC_LIBS=ON -DUSE_LTO=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 > inno.log 2>&1 \
+  -DBoost_USE_STATIC_LIBS=ON -DLZMA_USE_STATIC_LIBS=ON -DUSE_LTO=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 ${more[@]+"${more[@]}"} > inno.log 2>&1 \
   && cmake --build inno -j "$jobs" >> inno.log 2>&1 || { tail -40 inno.log; exit 1; }
 cp inno/innoextract "$out/innoextract"
+[ "$(uname)" = Linux ] && strip "$out/innoextract"
 { cat "innoextract-$COMMIT/LICENSE"; printf '\n\nBoost C++ Libraries (linked in)\n\n'; cat boost-1.88.0/LICENSE_1_0.txt
-  printf '\n\nliblzma, from XZ Utils (linked in)\n\n'; cat xz-5.8.5/COPYING xz-5.8.5/COPYING.0BSD; } > "$out/LICENSE-innoextract.txt"
+  printf '\n\nliblzma, from XZ Utils (linked in)\n\n'; cat xz-5.8.5/COPYING xz-5.8.5/COPYING.0BSD
+  if [ "$(uname)" = Linux ]; then for l in zlib1g-dev libbz2-dev; do printf '\n\n%s (linked in)\n\n' "$l"; cat "/usr/share/doc/$l/copyright"; done; fi; } > "$out/LICENSE-innoextract.txt"
 "$out/innoextract" --version | head -2
