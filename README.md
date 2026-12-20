@@ -1,10 +1,10 @@
 <p align="center"><img src="docs/images/banner.jpg" alt="Battlespire Restored" width="100%"></p>
 
-<p align="center"><strong>An unofficial fan restoration of An Elder Scrolls Legend: Battlespire</strong><br>The 1997 game, ported to Godot to run natively on modern Windows, with online multiplayer, bots and a map kit.</p>
+<p align="center"><strong>An unofficial fan restoration of An Elder Scrolls Legend: Battlespire</strong><br>The 1997 game, ported to Godot to run natively on Windows (and, as an experiment, on Mac and Linux), with online multiplayer, bots and a map kit.</p>
 
 <p align="center"><a href="../../releases/latest"><img src="docs/images/install.svg" alt="Download for Windows" width="315"></a></p>
 
-<p align="center"><strong>Alpha 0.12.1</strong> &nbsp;·&nbsp; Windows x64 &nbsp;·&nbsp; Requires Battlespire from GOG or Steam<br><br><img src="docs/images/godot.png" alt="" width="20" height="20" align="top"> Built with Godot</p>
+<p align="center"><strong>Alpha 0.12.1</strong> &nbsp;·&nbsp; Windows x64 &nbsp;·&nbsp; <a href="../../releases/tag/mac-linux-experimental-1">Mac and Linux (experimental)</a> &nbsp;·&nbsp; Requires Battlespire from GOG or Steam<br><br><img src="docs/images/godot.png" alt="" width="20" height="20" align="top"> Built with Godot</p>
 
 <p align="center"><a href="#install">Install</a> &nbsp;·&nbsp; <a href="#multiplayer">Multiplayer</a> &nbsp;·&nbsp; <a href="#make-maps">Make maps</a> &nbsp;·&nbsp; <a href="#report-a-bug">Report a bug</a></p>
 
@@ -25,6 +25,8 @@ Play at up to 4K with an adjustable field of view, finer mouse control, autosave
 
 ## Install
 
+### Windows
+
 1. Install *An Elder Scrolls Legend: Battlespire* from GOG or Steam.
 2. Download `BattlespireRestored-Setup-<version>.exe` from the [latest release](../../releases/latest).
 3. Run it and point it at your Battlespire folder. It converts the game's data once, which takes 2 to 10 minutes.
@@ -38,10 +40,46 @@ From 0.12.1 on, GitHub builds the installer from the source in this repository a
 gh attestation verify BattlespireRestored-Setup-<version>.exe --repo drudgewytch/battlespire-restored
 ```
 
+<details>
+<summary><strong>Mac and Linux (experimental)</strong></summary>
+<br>
+
+These are new and have not been tested as thoroughly as the Windows version. Get them from the [experimental release](../../releases/tag/mac-linux-experimental-1). You need your own copy of Battlespire here too, and the game sets it up the first time you start it.
+
+<details>
+<summary><strong>Mac</strong></summary>
+
+You need an M1 or later, and macOS 13 or later.
+
+1. Open the `.dmg` and drag Battlespire Restored onto Applications.
+2. Open it from Applications. It isn't signed with an Apple certificate, so macOS blocks it the first time: press Done, then go to System Settings > Privacy & Security and press Open Anyway.
+3. Drag GOG's Windows offline installer for Battlespire onto the window (you don't need a PC), or a Battlespire folder copied from one.
+4. Press PLAY when it's done.
+
+</details>
+
+<details>
+<summary><strong>Linux and Steam Deck</strong></summary>
+
+You need a 64-bit Intel or AMD PC with Vulkan, running Ubuntu 22.04 or another distribution at least that new, or a Steam Deck.
+
+1. Extract the `.tar.gz` somewhere you want to keep it. On a Steam Deck, do this in Desktop Mode.
+2. Run `BattlespireRestored.x86_64`. If nothing happens, allow it to run as a program in its Properties.
+3. Press SET UP if it finds your Steam copy. If not, drag GOG's Windows offline installer onto the window.
+4. Press PLAY when it's done. The game is then in your applications menu.
+
+</details>
+
+</details>
+
 > [!IMPORTANT]
 > **This is an alpha.** I've played the campaign through from start to finish. Multiplayer has been playtested online. Every player and every character plays differently, though, so bug reports are very welcome, especially from the later levels.
 >
-> Keep a backup of your saves, since later versions may not load them. Saves, settings, logs and mods live in `%APPDATA%\Battlespire Restored`.
+> Keep a backup of your saves, since later versions may not load them. Saves, settings, logs and mods live in:
+>
+> - **Windows:** `%APPDATA%\Battlespire Restored`
+> - **Mac:** `~/Library/Application Support/Battlespire Restored`
+> - **Linux:** `~/.local/share/Battlespire Restored`
 
 ## Multiplayer
 
@@ -60,13 +98,13 @@ Host from the Multiplayer menu, or join from the server browser or with a join c
 
 <p align="center">
 <a href="docs/images/blood-pit.jpg"><img src="docs/images/blood-pit.jpg" alt="The Blood Pit arena, with its tower under a stormy sky" width="49%"></a>
-<a href="docs/images/blood-pit-gallery.jpg"><img src="docs/images/blood-pit-gallery.jpg" alt="A red-lit gallery in the Blood Pit, looking out at the tower" width="49%"></a><br><em>Blood Pit, an arena made in TrenchBroom.</em> <a href="../../releases/tag/bloodpit-1.0">Download the map</a></p>
+<a href="docs/images/blood-pit-gallery.jpg"><img src="docs/images/blood-pit-gallery.jpg" alt="A red-lit gallery in the Blood Pit, looking out at the tower" width="49%"></a><br><em>Blood Pit, an arena made in TrenchBroom.</em> <a href="../../releases/tag/bloodpit-dm-1.0">Download the map</a></p>
 
 Build an arena in TrenchBroom with the game's own textures and models, plus doors, lifts, teleporters, water, chests and bot paths. Players who don't have your map can download it when they join. The [map-making guide](tools/package/MAKING-MAPS.md) also comes with the installer.
 
 ## Report a bug
 
-Open an issue with what happened and what you expected, where it happened (level and rough spot, or map and mode), whether you play modern or ALL ORIGINAL, and the newest log from `%APPDATA%\Battlespire Restored\logs`. A save near the spot helps a lot.
+Open an issue with what happened and what you expected, where it happened (level and rough spot, or map and mode), whether you play modern or ALL ORIGINAL, whether you're on Windows, Mac or Linux, and the newest log from the `logs` folder ([where it is](#install)). A save near the spot helps a lot.
 
 For everything that's fixed and new, see the [full release notes](../../releases/latest).
 
@@ -98,7 +136,9 @@ python3 tools/package_release.py --platform windows --godot <Godot_v4.7.2-stable
     --no-private-terms
 ```
 
-The build scans its own output against your install and refuses to finish if any game data slipped in.
+The Mac and Linux versions are built by `tools/package_mac.py` (on a Mac) and `tools/package_linux.py` (on Linux). `.github/workflows/mac-build.yml` and `linux-build.yml` show every step.
+
+The Windows build scans its own output against your install and refuses to finish if any game data slipped in.
 
 </details>
 
@@ -106,7 +146,7 @@ The build scans its own output against your install and refuses to finish if any
 
 Releases are not code-signed yet.
 
-- **What gets built:** the installer and the game's own programs, by GitHub Actions, from this repository's `main` branch.
+- **What gets built:** the Windows installer, the Mac and Linux versions and the game's own programs, by GitHub Actions, from this repository's `main` branch.
 - **Committer, reviewer and approver:** [drudgewytch](https://github.com/drudgewytch). Changes from anyone else are reviewed before they're merged, and every release is approved by hand.
 - **Privacy:** see [PRIVACY.md](PRIVACY.md).
 

@@ -33,9 +33,9 @@ Other people's dedicated servers are run by them, not by this project.
 
 ## On your PC
 
-Your saves, characters, settings and logs stay in `%APPDATA%\Battlespire Restored`. Nothing is sent from there unless you send it, for example by attaching a log to a bug report. Look through a log before you share it: it could include file paths from your PC.
+Your saves, characters, settings and logs stay in `%APPDATA%\Battlespire Restored` on Windows, `~/Library/Application Support/Battlespire Restored` on a Mac and `~/.local/share/Battlespire Restored` on Linux. Nothing is sent from there unless you send it, for example by attaching a log to a bug report. Look through a log before you share it: it could include file paths from your PC.
 
-Uninstalling from Windows Settings removes the game. It asks whether to remove the converted game data too, and leaves your saves and settings. Delete the folder above to remove those.
+On Windows, uninstalling from Settings removes the game. It asks whether to remove the converted game data too, and leaves your saves and settings. Delete the folder above to remove those. On a Mac or Linux, delete the game and the folder above.
 
 ## Questions
 
